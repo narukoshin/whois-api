@@ -22,6 +22,12 @@
          */
         public function run() {
             header('Content-Type: application/json');
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+                echo json_encode(['error' => 'Invalid request method']);
+                return;
+            }
+
             if (!$this->ip) {
                 echo json_encode(['error' => 'No IP address provided']);
                 return;
