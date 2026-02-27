@@ -64,10 +64,11 @@ if [ -z "$owner" ] || [ "$owner" = "Address block not managed" ]; then
         owner="$orgname"
     fi
 
-    # For RIPE (no OrgName), extract from address field after role/nic-hdl
-    : ${owner:=$(echo "$whois" | awk '/^role:|^nic-hdl:/{found=1;next} found && /^address:/{print; exit}' | awk -F': ' '{print $2}' | xargs)}
+    # For RIPE (no OrgName), extract from address field after role/nic-hdl (skip abuse entries)
+    : ${owner:=$(echo "$whois" | awk '/^role:|^nic-hdl:/{if(tolower($0)~/abuse/)next;found=1}found && /^address:/{print; exit}' | awk -F': ' '{print $2}' | xargs)}
     
-    : ${owner:=$(echo "$whois" | grep -i "^owner:" | head -n 1 | awk -F': ' '{print $2}' | xargs)}
+    : ${owner:=$(echo "$whois" | grep -iE "^owner:" | head -n 1 | awk -F': ' '{print $2}' | xargs)}
+    : ${owner:=$(echo "$whois" | grep -i "^descr:" | grep -iE "Co\.|Inc|Ltd|Corp|Company|LLC" | head -n 1 | awk -F': ' '{print $2}' | xargs)}
     : ${owner:=$(echo "$whois" | grep -i "^descr:" | head -n 1 | awk -F': ' '{print $2}' | xargs)}
     : ${owner:=$(echo "$whois" | grep -i "^netname:" | head -n 1 | awk -F': ' '{print $2}' | xargs)}
 
