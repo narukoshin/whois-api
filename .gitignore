@@ -6,6 +6,6 @@
 !whois_api_helper.sh
 !.htaccess
 !index.php
-whois_api.php
+!whois_api.php
 !LICENSE
 !readme.md
