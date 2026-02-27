@@ -80,17 +80,52 @@ fi
 
 owner=$(echo "$owner" | tr -s '[:space:]')
 
+# Get IP subnet from CIDR, inetnum or netrange
+subnet=""
+cidr=$(echo "$whois" | grep -i "^CIDR:" | head -n 1 | sed 's/CIDR:[[:space:]]*//' | xargs)
+if [ -n "$cidr" ]; then
+    subnet="$cidr"
+else
+    inetnum=$(echo "$whois" | grep -iE "^inetnum:|^NetRange:" | head -n 1 | sed 's/[iI]netnum:[[:space:]]*//' | sed 's/NetRange:[[:space:]]*//' | xargs)
+    if [ -n "$inetnum" ]; then
+        start=$(echo "$inetnum" | awk -F' - ' '{print $1}')
+        end=$(echo "$inetnum" | awk -F' - ' '{print $2}')
+        if [ -n "$start" ] && [ -n "$end" ]; then
+            prefix=0
+            IFS='.' read -ra sa <<< "$start"
+            IFS='.' read -ra ea <<< "$end"
+            for i in 0 1 2 3; do
+                xor=$((sa[i] ^ ea[i]))
+                if [ $xor -eq 0 ]; then
+                    prefix=$((prefix + 8))
+                else
+                    bits=0
+                    while [ $xor -gt 0 ]; do
+                        xor=$((xor >> 1))
+                        bits=$((bits + 1))
+                    done
+                    prefix=$((prefix + (8 - bits)))
+                    break
+                fi
+            done
+            subnet="${start}/${prefix}"
+        fi
+    fi
+fi
+
 # prepare json output
 json=$(jq -n \
     --arg ip "$ip" \
     --arg country "$country" \
     --arg abuse_email "$abuse" \
     --arg owner "$owner" \
+    --arg subnet "$subnet" \
     '{
         ip: $ip,
         country: $country,
         abuse_email: $abuse_email,
-        owner: $owner
+        owner: $owner,
+        subnet: $subnet
     }' \
     -c .
 )
