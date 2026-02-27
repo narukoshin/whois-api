@@ -1,0 +1,11 @@
+# DEMY LIST
+*
+
+# ALLOW LIST
+!.gitignore
+!whois_api_helper.sh
+!.htaccess
+!index.php
+whois_api.php
+!LICENSE
+!readme.md
