@@ -1,0 +1,3 @@
+RewriteEngine On
+
+RewriteRule ^ip/(.*)$ index.php?ip=$1 [L]
