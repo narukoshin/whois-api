@@ -9,3 +9,5 @@
 !whois_api.php
 !LICENSE
 !readme.md
+!generate_password.sh
+!.env.example
