@@ -44,11 +44,6 @@
          * @return string The whois data for the provided IP address in JSON format.
          */
         private function get_whois($ip) {
-            // check if required fields are not empty 
-            $required = [
-                "abuse_email",
-                "owner",
-            ];
             $output = shell_exec("/bin/bash whois_api_helper.sh " . escapeshellarg($ip));
 
             if (empty($output)) {
@@ -76,7 +71,6 @@
          * @return string|null The abuse email for the provided IP address or null if no email is found.
          */
         private function request_abuse_email($ip) {
-            // https://stat.ripe.net/data/abuse-contact-finder/data.json?resource=
             $url = "https://stat.ripe.net/data/abuse-contact-finder/data.json?resource=" . urlencode($ip);
             $response = file_get_contents($url);
             if ($response === false) {

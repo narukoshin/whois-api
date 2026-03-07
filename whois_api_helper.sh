@@ -126,8 +126,7 @@ json=$(jq -n \
         abuse_email: $abuse_email,
         owner: $owner,
         subnet: $subnet
-    }' \
-    -c .
+    }'
 )
 
 # minified json output
