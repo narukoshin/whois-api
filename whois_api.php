@@ -2,14 +2,25 @@
     class WhoisAPI {
         private $ip;
         /**
+         * Path to the cache file. It stores JSON data mapping IP address to the
+         * raw JSON response returned by get_whois().
+         *
+         * @var string
+         */
+        private $cachePath;
+
+        /**
          * Constructor for WhoisAPI class.
          *
          * Retrieves the IP address from the $_GET array and assigns it to the class property.
+         * Also initialises the path to the cache file.
          *
          * @return void
          */
         public function __construct() {
             $this->ip = $_GET['ip'] ?? false;
+            // use the same directory as this script for the cache file
+            $this->cachePath = __DIR__ . '/whois_cache.json';
         }
         /**
          * Runs the whois API and returns the result in JSON format.
@@ -44,6 +55,13 @@
          * @return string The whois data for the provided IP address in JSON format.
          */
         private function get_whois($ip) {
+            // check cache first
+            $cached = $this->getFromCache($ip);
+            if ($cached !== null) {
+                // returned data is already JSON-encoded string
+                return $cached;
+            }
+
             $output = shell_exec("/bin/bash whois_api_helper.sh " . escapeshellarg($ip));
 
             if (empty($output)) {
@@ -57,6 +75,9 @@
                 $data["abuse_email"] = $this->request_abuse_email($ip);
                 $output = json_encode($data);
             }
+
+            // store successful result in cache for future calls
+            $this->storeInCache($ip, $output);
 
             return $output;
         }
@@ -93,5 +114,56 @@
             } else {
                 return $abuse_contacts[0];
             }
+        }
+
+        /**
+         * Load the entire cache from disk.
+         *
+         * @return array Associative array of ip => json string
+         */
+        private function loadCache() {
+            if (!file_exists($this->cachePath)) {
+                return [];
+            }
+            $content = file_get_contents($this->cachePath);
+            if ($content === false) {
+                return [];
+            }
+            $decoded = json_decode($content, true);
+            return is_array($decoded) ? $decoded : [];
+        }
+
+        /**
+         * Write the provided cache array back to disk.
+         *
+         * @param array $cache
+         * @return void
+         */
+        private function saveCache(array $cache) {
+            file_put_contents($this->cachePath, json_encode($cache), LOCK_EX);
+        }
+
+        /**
+         * Retrieve cached entry for an IP if present.
+         *
+         * @param string $ip
+         * @return string|null JSON encoded result or null if not cached
+         */
+        private function getFromCache($ip) {
+            $cache = $this->loadCache();
+            return $cache[$ip] ?? null;
+        }
+
+        /**
+         * Store a response string in cache keyed by IP.
+         *
+         * @param string $ip
+         * @param string $output JSON encoded result string
+         * @return void
+         */
+        private function storeInCache($ip, $output) {
+            $cache = $this->loadCache();
+            $cache[$ip] = $output;
+            $this->saveCache($cache);
         }
     }
